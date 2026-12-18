@@ -1,0 +1,248 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ABC close packing</title>
+<meta name="claude:search" content="Interactive 3D model of ABC stacking of equal spheres, the cubic close-packed (face-centred cubic) structure from a chemistry textbook figure. Drag to rotate, switch layers on and off, explode the stack and shrink the atoms. Also known as ccp, fcc, 立方最密堆积.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+  /* Layout: title block, large square-ish 3D stage, one control panel beneath that wraps to one column on phones. */
+  :root {
+    --bg: #f3f3f8;
+    --panel: #ffffff;
+    --fg: #1d1c33;
+    --muted: #615f7d;
+    --line: #d9d8e8;
+    --accent: #4b4a8f;
+    --layerA: #f4f4fa;
+    --layerB: #9f9fd6;
+    --layerC: #4b4a8f;
+    --font-display: "Space Grotesk", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-body: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14132a; --panel: #1d1c3a; --fg: #ececf7; --muted: #a2a1c4; --line: #34335a;
+      --accent: #a9a8f0; --layerA: #f0f0f8; --layerB: #8f8fd0; --layerC: #5a58b0;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14132a; --panel: #1d1c3a; --fg: #ececf7; --muted: #a2a1c4; --line: #34335a;
+    --accent: #a9a8f0; --layerA: #f0f0f8; --layerB: #8f8fd0; --layerC: #5a58b0;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--font-body);
+    padding-block: 20px 32px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.5rem, 4vw, 2rem); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 0.95rem; line-height: 1.55; margin: 6px 0 0; max-width: 65ch; }
+  .stage {
+    position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    height: min(68vh, 560px); min-height: 340px; overflow: hidden; touch-action: none; cursor: grab;
+  }
+  .stage:active { cursor: grabbing; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .hint { position: absolute; left: 12px; bottom: 10px; font-size: 0.75rem; color: var(--muted); pointer-events: none; }
+  .badge { position: absolute; right: 12px; top: 10px; font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .panel > div { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, .chip {
+    font: inherit; font-size: 0.9rem; color: var(--fg); background: transparent; border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
+  }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .sw { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--fg); flex: none; }
+  .sw.a { background: var(--layerA); } .sw.b { background: var(--layerB); } .sw.c { background: var(--layerC); }
+  .slider { display: flex; flex-direction: column; gap: 4px; }
+  .slider span { font-size: 0.88rem; display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); min-height: 28px; }
+  .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.88rem; line-height: 1.5; color: var(--muted); }
+  .facts b { color: var(--fg); font-weight: 600; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>ABC close packing <span style="color:var(--muted);font-weight:500">立方最密堆积</span></h1>
+    <p class="sub">Model of Fig. 7-18(d). Three close-packed layers stack as A, B, C, then repeat. Layer B sits over holes 1, 3, 5 of A, and layer C sits over the other holes, 2, 4, 6. The result is face-centred cubic with coordination number 12.</p>
+  </header>
+
+  <div class="stage" id="stage" aria-label="3D model of ABC stacked spheres. Drag to rotate.">
+    <div class="badge" id="badge">34 atoms</div>
+    <div class="hint">Drag to rotate · scroll or pinch to zoom</div>
+  </div>
+
+  <section class="panel">
+    <div>
+      <span class="label">Layers</span>
+      <div class="row">
+        <button id="tA" aria-pressed="true"><i class="sw a"></i>A layer</button>
+        <button id="tB" aria-pressed="true"><i class="sw b"></i>B layer</button>
+        <button id="tC" aria-pressed="true"><i class="sw c"></i>C layer</button>
+      </div>
+      <span class="label">View</span>
+      <div class="row">
+        <button id="vTop">Top, as in (d)</button>
+        <button id="vSide">Side</button>
+        <button id="v3d">3D</button>
+        <button id="spin" aria-pressed="false">Auto-rotate</button>
+      </div>
+    </div>
+    <div>
+      <label class="slider" for="explode"><span><span class="label">Layer spacing</span><span id="explodeVal">1.0×</span></span>
+        <input type="range" id="explode" min="1" max="2.5" step="0.05" value="1"></label>
+      <label class="slider" for="size"><span><span class="label">Atom size</span><span id="sizeVal">100%</span></span>
+        <input type="range" id="size" min="30" max="100" step="1" value="100"></label>
+      <ul class="facts">
+        <li><b>Layer spacing</b> 1.633 r between A, B and C planes.</li>
+        <li><b>Packing fraction</b> 74.05%, same as hexagonal close packing.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  var S3 = Math.sqrt(3), H = Math.sqrt(8 / 3); // sphere radius 1, plane spacing H
+  var stage = document.getElementById('stage');
+
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  stage.insertBefore(renderer.domElement, stage.firstChild);
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8884b8, 0.85));
+  var key = new THREE.DirectionalLight(0xffffff, 0.75);
+  key.position.set(4, 10, 6);
+  scene.add(key);
+
+  // Layer definitions: offset of lattice in the plane, cutoff radius from the central axis.
+  var defs = [
+    { name: 'A', off: [0, 0], cut: 4.05, v: '--layerA' },
+    { name: 'B', off: [1, S3 / 3], cut: 3.2, v: '--layerB' },
+    { name: 'C', off: [0, 2 * S3 / 3], cut: 1.2, v: '--layerC' }
+  ];
+  var geo = new THREE.SphereGeometry(1, 40, 28);
+  var stack = new THREE.Group();
+  scene.add(stack);
+  var layers = defs.map(function (d, k) {
+    var g = new THREE.Group();
+    var mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.05 });
+    var n = 0;
+    for (var i = -8; i <= 8; i++) for (var j = -8; j <= 8; j++) {
+      var x = 2 * i + j + d.off[0], z = S3 * j + d.off[1];
+      if (Math.hypot(x, z) <= d.cut + 1e-6) {
+        var m = new THREE.Mesh(geo, mat);
+        m.position.set(x, 0, z);
+        g.add(m); n++;
+      }
+    }
+    stack.add(g);
+    return { group: g, mat: mat, def: d, k: k, count: n, on: true };
+  });
+
+  function recolor() {
+    layers.forEach(function (L) { L.mat.color.set(css(L.def.v)); });
+  }
+  recolor();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { setTimeout(recolor, 0); });
+  new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  var explode = 1, size = 1;
+  function layout() {
+    layers.forEach(function (L) {
+      L.group.position.y = (L.k - 1) * H * explode;
+      L.group.children.forEach(function (m) { m.scale.setScalar(size); });
+    });
+  }
+  function badge() {
+    var n = layers.reduce(function (s, L) { return s + (L.on ? L.count : 0); }, 0);
+    document.getElementById('badge').textContent = n + ' atoms';
+  }
+  layout(); badge();
+
+  // Orbit state
+  var az = 0.6, pol = 0.62, dist = 17, tAz = az, tPol = pol, tDist = dist;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var spin = false;
+
+  function place() {
+    camera.position.set(dist * Math.sin(pol) * Math.sin(az), dist * Math.cos(pol), dist * Math.sin(pol) * Math.cos(az));
+    camera.lookAt(0, 0, 0);
+  }
+  function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stage);
+  resize();
+
+  var pts = {}, lastPinch = 0;
+  stage.addEventListener('pointerdown', function (e) { stage.setPointerCapture(e.pointerId); pts[e.pointerId] = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', function (e) { delete pts[e.pointerId]; lastPinch = 0; });
+  stage.addEventListener('pointercancel', function (e) { delete pts[e.pointerId]; lastPinch = 0; });
+  stage.addEventListener('pointermove', function (e) {
+    var p = pts[e.pointerId]; if (!p) return;
+    var ids = Object.keys(pts);
+    if (ids.length === 1) {
+      tAz -= (e.clientX - p[0]) * 0.008;
+      tPol = Math.min(Math.PI - 0.001, Math.max(0.0001, tPol - (e.clientY - p[1]) * 0.008));
+    }
+    pts[e.pointerId] = [e.clientX, e.clientY];
+    if (ids.length === 2) {
+      var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (lastPinch) tDist = Math.min(40, Math.max(8, tDist * lastPinch / d));
+      lastPinch = d;
+    }
+  });
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    tDist = Math.min(40, Math.max(8, tDist * (1 + e.deltaY * 0.001)));
+  }, { passive: false });
+
+  function setView(a, p) { tAz = a; tPol = p; }
+  document.getElementById('vTop').onclick = function () { setView(0, 0.0001); };
+  document.getElementById('vSide').onclick = function () { setView(0.0, Math.PI / 2); };
+  document.getElementById('v3d').onclick = function () { setView(0.6, 0.62); tDist = 17; };
+
+  var spinBtn = document.getElementById('spin');
+  spinBtn.onclick = function () { spin = !spin; spinBtn.setAttribute('aria-pressed', String(spin)); };
+
+  ['A', 'B', 'C'].forEach(function (n, k) {
+    var b = document.getElementById('t' + n);
+    b.onclick = function () {
+      layers[k].on = !layers[k].on;
+      layers[k].group.visible = layers[k].on;
+      b.setAttribute('aria-pressed', String(layers[k].on));
+      badge();
+    };
+  });
+  var ex = document.getElementById('explode'), sz = document.getElementById('size');
+  ex.oninput = function () { explode = +ex.value; document.getElementById('explodeVal').textContent = explode.toFixed(1) + '×'; layout(); };
+  sz.oninput = function () { size = sz.value / 100; document.getElementById('sizeVal').textContent = sz.value + '%'; layout(); };
+
+  function frame() {
+    if (spin && !reduce) tAz += 0.006;
+    var k = reduce ? 1 : 0.14;
+    az += (tAz - az) * k; pol += (tPol - pol) * k; dist += (tDist - dist) * k;
+    place();
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  place();
+  frame();
+})();
+</script>
+
+</body></html>
