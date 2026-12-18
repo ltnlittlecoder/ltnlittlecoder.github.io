@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>等径圆球的立方最密堆积 · 3D交互教学</title>
+<style>
+* {
+    box-sizing: border-box;
+}
+:root {
+    --blue: #2563eb;
+    --ink: #172640;
+    --muted: #70809a;
+    --line: #e3e9f2;
+}
+body {
+    margin: 0;
+    color: var(--ink);
+    background: #f1f5fa;
+    font-family: "Microsoft YaHei","PingFang SC",Arial,sans-serif;
+}
+button,input {
+    font: inherit;
+}
+button {
+    cursor: pointer;
+    border: none;
+    transition: background .18s, color .18s, box-shadow .18s;
+}
+button:focus-visible,canvas:focus-visible {
+    outline: 3px solid #60a5fa;
+    outline-offset: 3px;
+}
+button:active {
+    transform: scale(.97);
+}
+[hidden] {
+    display: none !important;
+}
+.container {
+    width: min(1280px,94%);
+    margin: 0 auto;
+    padding: 28px 0 35px;
+}
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 24px;
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.logo {
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+    background: linear-gradient(145deg,#2563eb,#153991);
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 6px 16px #2563eb30;
+}
+h1 {
+    font-size: clamp(21px,2.5vw,31px);
+    margin: 0 0 7px;
+    letter-spacing: .5px;
+}
+.subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+.badge {
+    background: #e0ebff;
+    border: 1px solid #cedfff;
+    color: #2356bd;
+    padding: 10px 16px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.tabs {
+    padding: 6px;
+    margin-bottom: 18px;
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 6px;
+    border: 1px solid #dde5f0;
+    background: #e6ecf5;
+    border-radius: 16px;
+}
+.tabs button {
+    padding: 15px 8px;
+    border-radius: 11px;
+    background: transparent;
+    color: #64748b;
+    font-size: 15px;
+    font-weight: bold;
+}
+.tabs button.active {
+    background: white;
+    color: var(--blue);
+    box-shadow: 0 3px 9px #1e3a5f12;
+}
+.tabs button:hover:not(.active) {
+    background: #ffffff65;
+}
+.num {
+    margin-right: 9px;
+    font-size: 12px;
+    opacity: .75;
+}
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 355px;
+    gap: 20px;
+    align-items: stretch;
+}
+.viewer {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 22px;
+    color: white;
+    position: relative;
+    background:
+        radial-gradient(ellipse at 50% 44%,#203d65 0%,#112542 48%,#091426 100%);
+    box-shadow: 0 12px 28px #172b4920;
+}
+.viewer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(#a6caff08 1px,transparent 1px),
+        linear-gradient(90deg,#a6caff08 1px,transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+}
+.toolbar {
+    position: relative;
+    padding: 17px 18px 5px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 2;
+}
+.toolgroup {
+    display: flex;
+    gap: 5px;
+}
+.toolbar button,.zoom button {
+    background: #ffffff0d;
+    color: #dbeafe;
+    border: 1px solid #ffffff20;
+    border-radius: 9px;
+    font-size: 13px;
+    padding: 9px 13px;
+}
+.toolbar button:hover,.zoom button:hover {
+    background: #ffffff24;
+}
+.toolbar .playing {
+    background: #2563eb;
+    color: white;
+    border-color: #4c83ff;
+}
+.stage {
+    flex: 1;
+    min-height: clamp(400px,39vw,520px);
+    position: relative;
+}
+canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+canvas:active {
+    cursor: grabbing;
+}
+.zoom {
+    position: absolute;
+    right: 16px;
+    bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.zoom button {
+    height: 35px;
+    width: 35px;
+    padding: 0;
+    font-size: 21px;
+}
+.model-label {
+    position: absolute;
+    left: 19px;
+    top: 13px;
+    color: #9bb9dc;
+    line-height: 1.7;
+    font-size: 12px;
+    pointer-events: none;
+}
+.legend {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px 25px;
+    padding: 12px 15px;
+    min-height: 46px;
+    font-size: 13px;
+    color: #e3edff;
+}
+.legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+.dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: inset -2px -2px 4px #0003;
+}
+.hint {
+    position: relative;
+    font-size: 12px;
+    text-align: center;
+    padding: 13px 10px;
+    color: #94afd0;
+    border-top: 1px solid #ffffff10;
+    background: #00000012;
+}
+.panel {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 5px 20px #172b4906;
+}
+.step {
+    color: var(--blue);
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1.4px;
+}
+h2 {
+    font-size: 23px;
+    margin: 9px 0 12px;
+}
+p {
+    font-size: 14px;
+    line-height: 1.85;
+    color: #52637d;
+    margin: 8px 0 15px;
+}
+.control-title {
+    font-size: 14px;
+    color: #263b59;
+    font-weight: bold;
+    margin: 19px 0 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+.value {
+    color: var(--blue);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.segment {
+    display: flex;
+    background: #f0f4f9;
+    border-radius: 11px;
+    gap: 4px;
+    padding: 4px;
+}
+.segment button {
+    flex: 1;
+    background: transparent;
+    color: #63728c;
+    font-weight: bold;
+    border-radius: 8px;
+    font-size: 13px;
+    padding: 11px 4px;
+    white-space: nowrap;
+}
+.segment button.active {
+    background: #2563eb;
+    color: white;
+    box-shadow: 0 3px 7px #2563eb35;
+}
+.segment button:hover:not(.active) {
+    background: #dfe8f7;
+}
+.note {
+    background: #eef5ff;
+    border: 1px solid #d9e8ff;
+    border-left: 4px solid #3b82f6;
+    padding: 14px;
+    border-radius: 10px;
+    margin-top: 15px;
+    color: #36557f;
+    font-size: 13px;
+    line-height: 1.85;
+}
+.note strong {
+    color: #1c50b3;
+}
+.small {
+    color: #8290a6;
+    font-size: 12px;
+    line-height: 1.7;
+    margin: 8px 0 0;
+}
+input[type=range] {
+    width: 100%;
+    accent-color: var(--blue);
+    cursor: pointer;
+    padding: 0;
+    margin: 3px 0 5px;
+}
+input[type=checkbox] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--blue);
+}
+.check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0;
+    font-size: 14px;
+}
+.divider {
+    height: 1px;
+    background: #e8edf4;
+    margin: 20px 0;
+}
+.restore {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    color: #235cce;
+    background: #edf3ff;
+    border: 1px solid #d6e4ff;
+    font-size: 14px;
+    margin-top: 15px;
+    font-weight: bold;
+}
+.restore:hover {
+    background: #dbe9ff;
+}
+.layer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #edf1f6;
+    padding: 11px 0;
+    font-size: 14px;
+    color: #536580;
+}
+.layer-row b {
+    color: #203b65;
+    font-size: 17px;
+}
+.layer-row span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 18px;
+    margin-top: 20px;
+}
+.card {
+    padding: 21px 23px;
+    background: white;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+}
+.card-title {
+    font-size: 14px;
+    color: #65758f;
+    font-weight: bold;
+}
+.big {
+    font-family: Arial,sans-serif;
+    color: #2255bd;
+    font-size: 34px;
+    font-weight: 700;
+    margin: 8px 0 6px;
+}
+.card:nth-child(2) .big {
+    color: #0b9b82;
+}
+.card:nth-child(3) .big {
+    color: #d88b13;
+}
+.formula {
+    font-family: Georgia,"Times New Roman","Microsoft YaHei",serif;
+    font-size: 17px;
+    color: #324866;
+    line-height: 1.75;
+}
+.theory {
+    background: white;
+    padding: 25px 28px;
+    margin-top: 20px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+}
+.theory h3 {
+    margin: 0 0 15px;
+    font-size: 18px;
+}
+.math {
+    background: #f4f7fc;
+    border-radius: 12px;
+    padding: 17px;
+    margin: 12px 0;
+    font-family: Georgia,"Times New Roman","Microsoft YaHei",serif;
+    text-align: center;
+    font-size: clamp(16px,2vw,21px);
+    color: #234478;
+    line-height: 1.9;
+}
+.theory p:last-child {
+    margin-bottom: 0;
+}
+footer {
+    text-align: center;
+    padding: 24px 0 0;
+    font-size: 12px;
+    color: #8998ae;
+}
+@media(max-width:950px) {
+    .workspace {
+        grid-template-columns: minmax(0,1fr) 310px;
+        gap: 13px;
+    }
+    .panel {
+        padding: 18px;
+    }
+    .toolbar button {
+        padding: 8px 10px;
+    }
+}
+@media(max-width:780px) {
+    .container {
+        width: 94%;
+        padding-top: 18px;
+    }
+    .workspace {
+        grid-template-columns: 1fr;
+    }
+    .stage {
+        min-height: clamp(320px,75vw,470px);
+    }
+    .badge {
+        display: none;
+    }
+    .tabs button {
+        font-size: 13px;
+        padding: 12px 3px;
+    }
+    .num {
+        display: none;
+    }
+    .cards {
+        gap: 9px;
+    }
+    .card {
+        padding: 15px 12px;
+    }
+    .big {
+        font-size: 26px;
+    }
+    .formula {
+        font-size: 14px;
+    }
+    .toolbar {
+        padding: 13px 12px 3px;
+    }
+    .toolbar button {
+        font-size: 12px;
+        padding: 8px 10px;
+    }
+    .theory {
+        padding: 20px;
+    }
+    .logo {
+        width: 47px;
+        height: 47px;
+        border-radius: 13px;
+    }
+    .logo svg {
+        width: 38px;
+    }
+    .brand {
+        gap: 10px;
+    }
+}
+@media(max-width:480px) {
+    .toolbar button {
+        padding: 8px;
+    }
+    .legend {
+        font-size: 12px;
+        gap: 9px 16px;
+    }
+    .hint {
+        font-size: 11px;
+    }
+    .card-title {
+        font-size: 12px;
+    }
+    .big {
+        font-size: 23px;
+    }
+    .cards {
+        grid-template-columns: 1fr;
+    }
+    .card {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        padding: 13px 18px;
+    }
+    .card .big {
+        text-align: right;
+        margin: 0;
+    }
+    .card .formula {
+        grid-column: 1/-1;
+        margin-top: 7px;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<header>
+    <div class="brand">
+        <div class="logo">
+            <svg width="46" height="46" viewBox="0 0 48 48">
+                <circle cx="24" cy="12" r="9" fill="#80caff"/>
+                <circle cx="13" cy="30" r="9" fill="#ffbf54"/>
+                <circle cx="35" cy="30" r="9" fill="#59e5bd"/>
+                <circle cx="24" cy="23" r="8" fill="#fff"/>
+            </svg>
+        </div>
+        <div>
+            <h1>等径圆球的立方最密堆积</h1>
+            <div class="subtitle">
+                Cubic Close Packing · CCP &nbsp;|&nbsp; 面心立方结构 FCC
+            </div>
+        </div>
+    </div>
+    <div class="badge">交互式三维教学模型</div>
+</header>
+
+<nav class="tabs" id="tabs">
+    <button class="active"><span class="num">01</span>ABC 层状堆积</button>
+    <button><span class="num">02</span>面心立方晶胞</button>
+    <button><span class="num">03</span>配位数演示</button>
+</nav>
+
+<div class="workspace">
+
+    <section class="viewer">
+
+        <div class="toolbar">
+            <div class="toolgroup">
+                <button id="view0">立体</button>
+                <button id="view1">俯视</button>
+                <button id="view2">侧视</button>
+            </div>
+            <div class="toolgroup">
+                <button id="spin" class="playing">Ⅱ 暂停</button>
+                <button id="reset">↻ 复位</button>
+            </div>
+        </div>
+
+        <div class="stage" id="stage">
+            <canvas id="canvas" tabindex="0"
+                aria-label="可拖动旋转的等径圆球三维模型"></canvas>
+
+            <div class="model-label" id="modelLabel">
+                CCP · ABC 堆积
+            </div>
+
+            <div class="zoom">
+                <button id="zoomIn" aria-label="放大">+</button>
+                <button id="zoomOut" aria-label="缩小">−</button>
+            </div>
+        </div>
+
+        <div class="legend" id="legend"></div>
+
+        <div class="hint">
+            拖动旋转 · 滚轮缩放 · 双击复位 · 支持双指缩放
+        </div>
+
+    </section>
+
+    <aside class="panel">
+
+        <!-- 第一部分：ABC堆积 -->
+        <section id="lesson0">
+            <div class="step">01 / 密排层的形成</div>
+            <h2>为什么是 ABC 堆积？</h2>
+
+            <p>
+                将大小相同的圆球紧密排列，使每个球与同层的
+                <b>6 个球</b>相切，再将上一层圆球放入下一层的三角形凹陷处。
+            </p>
+
+            <div class="control-title">
+                <span>逐层搭建</span>
+                <span class="value" id="layerCount">3 层</span>
+            </div>
+
+            <div class="segment" id="layerButtons">
+                <button>A</button>
+                <button>AB</button>
+                <button class="active">ABC</button>
+                <button>ABCA</button>
+            </div>
+
+            <div class="note" id="layerNote"></div>
+
+            <div class="control-title">
+                <span>层间距调节</span>
+                <span class="value" id="gapValue">1.00 ×</span>
+            </div>
+
+            <input type="range" id="gap"
+                min="100" max="220" value="100" step="1">
+
+            <div class="small">
+                向右拖动可分离各层，便于观察球心的错位关系。
+                1.00 × 为真实最密堆积状态。
+            </div>
+
+            <div class="note">
+                <strong>堆积规律</strong><br>
+                A → B → C → A → B → C → …<br>
+                第四层与第一层的位置完全对应，三层构成一个重复周期。
+            </div>
+        </section>
+
+        <!-- 第二部分：FCC晶胞 -->
+        <section id="lesson1" hidden>
+            <div class="step">02 / 晶胞结构</div>
+            <h2>面心立方晶胞</h2>
+
+            <p>
+                立方最密堆积对应面心立方结构。
+                常规立方晶胞的 <b>8 个顶点</b>和
+                <b>6 个面心</b>均有圆球的球心。
+            </p>
+
+            <div class="control-title">观察方式</div>
+
+            <div class="segment" id="cellButtons">
+                <button class="active">晶胞计数</button>
+                <button>ABC 分层</button>
+                <button>面对角线</button>
+            </div>
+
+            <div class="note" id="cellNote"></div>
+
+            <div class="layer-row">
+                <span>
+                    <i class="dot" style="background:#479ffa"></i>
+                    顶点贡献
+                </span>
+                <b>8 × ⅛ = 1</b>
+            </div>
+
+            <div class="layer-row">
+                <span>
+                    <i class="dot" style="background:#ffb23e"></i>
+                    面心贡献
+                </span>
+                <b>6 × ½ = 3</b>
+            </div>
+
+            <div class="layer-row">
+                <span>晶胞等效球数</span>
+                <b style="color:#2563eb">4 个</b>
+            </div>
+
+            <div class="small">
+                模型显示完整圆球，计数时应考虑相邻晶胞对圆球的共享。
+            </div>
+        </section>
+
+        <!-- 第三部分：配位数 -->
+        <section id="lesson2" hidden>
+            <div class="step">03 / 局部配位环境</div>
+            <h2>配位数为什么是 12？</h2>
+
+            <p>
+                在立方最密堆积中，任取一个圆球作为中心球，
+                与它直接相切的最近邻圆球共有 12 个。
+            </p>
+
+            <div class="layer-row">
+                <span>
+                    <i class="dot" style="background:#ffb23e"></i>
+                    上层相切球
+                </span>
+                <b>3 个</b>
+            </div>
+
+            <div class="layer-row">
+                <span>
+                    <i class="dot" style="background:#479ffa"></i>
+                    同层相切球
+                </span>
+                <b>6 个</b>
+            </div>
+
+            <div class="layer-row">
+                <span>
+                    <i class="dot" style="background:#37d9ad"></i>
+                    下层相切球
+                </span>
+                <b>3 个</b>
+            </div>
+
+            <div class="note">
+                <strong>配位数 CN = 3 + 6 + 3 = 12</strong><br>
+                白色球为中心球，周围 12 个球的球心与中心球球心的距离均为 2r。
+            </div>
+
+            <label class="check">
+                <input type="checkbox" id="showLinks" checked>
+                显示中心球与近邻球的连线
+            </label>
+        </section>
+
+        <!-- 公共控制 -->
+        <div class="divider"></div>
+
+        <div class="control-title">
+            <span>球体显示比例</span>
+            <span class="value" id="radiusValue">100%</span>
+        </div>
+
+        <input type="range" id="radius"
+            min="25" max="100" value="100" step="1">
+
+        <div class="small">
+            缩小球体可以观察内部结构，球心位置保持不变。
+            100% 表示真实球径。
+        </div>
+
+        <button class="restore" id="restore">
+            恢复真实相切状态
+        </button>
+
+    </aside>
+</div>
+
+<!-- 核心数据 -->
+<section class="cards">
+    <div class="card">
+        <div class="card-title">每个晶胞的等效球数</div>
+        <div class="big">4</div>
+        <div class="formula">N = 8 × ⅛ + 6 × ½ = 4</div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">配位数 CN</div>
+        <div class="big">12</div>
+        <div class="formula">CN = 3 + 6 + 3 = 12</div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">空间利用率</div>
+        <div class="big">74.05%</div>
+        <div class="formula">η = π / (3√2) ≈ 0.7405</div>
+    </div>
+</section>
+
+<section class="theory">
+    <h3>📐 晶胞参数与空间利用率推导</h3>
+
+    <p>
+        <b>① 晶胞棱长与球半径的关系</b><br>
+        设圆球半径为 r，立方晶胞棱长为 a。
+        在面心立方晶胞中，顶点球和面心球沿面对角线方向相切，
+        一条面对角线的长度等于四个球半径。
+    </p>
+
+    <div class="math">
+        √2 a = 4r　⟹　a = 2√2 r
+    </div>
+
+    <p>
+        <b>② 计算晶胞内圆球的总体积</b><br>
+        每个立方晶胞等效包含 4 个完整圆球，因此：
+    </p>
+
+    <div class="math">
+        V<sub>球</sub> = 4 × (4πr³ / 3) = 16πr³ / 3
+    </div>
+
+    <p>
+        <b>③ 计算空间利用率（致密度）</b><br>
+        空间利用率为晶胞内圆球总体积与晶胞体积之比。
+    </p>
+
+    <div class="math">
+        η = V<sub>球</sub> / V<sub>晶胞</sub><br>
+        = (16πr³ / 3) / (2√2 r)³<br>
+        = π / (3√2) ≈ <b>74.05%</b>
+    </div>
+
+    <p>
+        <b>结论：</b>立方最密堆积中，圆球占据约 74.05% 的空间，
+        剩余约 25.95% 为空隙。六方最密堆积（HCP）的空间利用率和配位数与之相同，
+        但其密排层的堆积方式为 ABAB…，而立方最密堆积为 ABCABC…。
+    </p>
+</section>
+
+<footer>
+    等径圆球最密堆积 · CCP / FCC 三维交互教学
+    &nbsp;|&nbsp; 不同颜色仅用于区分位置与层次
+</footer>
+
+</div>
+
+<script>
+(() => {
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d");
+
+const PI = Math.PI;
+const SQ2 = Math.sqrt(2);
+const SQ3 = Math.sqrt(3);
+
+// 设真实球半径为1。
+// 相邻密排层的垂直间距为 sqrt(8/3)。
+const LAYER_H = Math.sqrt(8/3);
+
+let mode = 0;
+let layerCount = 3;
+let cellType = 0;
+let gap = 1;
+let radius = 1;
+let zoom = 1;
+
+let spinning =
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let W = 0;
+let H = 0;
+let dpr = 1;
+
+let balls = [];
+let edges = [];
+let modelRadius = 1;
+
+let dirty = true;
+
+// --------------------------------------------------
+// 一、三维向量与矩阵运算
+// --------------------------------------------------
+
+function RX(a) {
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+
+    return [
+        [1,0,0],
+        [0,c,-s],
+        [0,s,c]
+    ];
+}
+
+function RY(a) {
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+
+    return [
+        [c,0,s],
+        [0,1,0],
+        [-s,0,c]
+    ];
+}
+
+function MV(m,p) {
+    return [
+        m[0][0]*p[0]+m[0][1]*p[1]+m[0][2]*p[2],
+        m[1][0]*p[0]+m[1][1]*p[1]+m[1][2]*p[2],
+        m[2][0]*p[0]+m[2][1]*p[1]+m[2][2]*p[2]
+    ];
+}
+
+function MM(a,b) {
+    return a.map(row =>
+        [0,1,2].map(j =>
+            row[0]*b[0][j] +
+            row[1]*b[1][j] +
+            row[2]*b[2][j]
+        )
+    );
+}
+
+// 将常规FCC晶胞的[111]方向转为竖直方向。
+const FCC_TO_LAYER = [
+    [1/SQ2,-1/SQ2,0],
+    [1/SQ3,1/SQ3,1/SQ3],
+    [-1/Math.sqrt(6),-1/Math.sqrt(6),2/Math.sqrt(6)]
+];
+
+let rotation = MM(RX(.39),RY(-.32));
+
+// --------------------------------------------------
+// 二、生成带有光照和反光效果的球体纹理
+// 不依赖任何外部3D库。
+// --------------------------------------------------
+
+const colors = [
+    "#479ffa",
+    "#ffb23e",
+    "#37d9ad",
+    "#f3f7ff"
+];
+
+const palettes = [
+    [
+        "#e1f5ff","#92d6ff","#429ef6",
+        "#245dc1","#102f72","#438dd6"
+    ],
+    [
+        "#fff7d8","#ffe09a","#ffb441",
+        "#df751c","#8c400e","#ef9d47"
+    ],
+    [
+        "#dcfff6","#8af3d9","#36d8ae",
+        "#0b947e","#075347","#36bc9e"
+    ],
+    [
+        "#ffffff","#f8fbff","#dce7f7",
+        "#a5b8d6","#5c759b","#b8cee9"
+    ]
+];
+
+function createSphereTexture(palette) {
+    const texture = document.createElement("canvas");
+
+    texture.width = 480;
+    texture.height = 480;
+
+    const g = texture.getContext("2d");
+
+    g.translate(240,240);
+    g.scale(200,200);
+
+    // 柔和的投影
+    const shadow = g.createRadialGradient(
+        0,.045,.76,
+        0,.045,1.15
+    );
+
+    shadow.addColorStop(0,"rgba(0,5,18,.48)");
+    shadow.addColorStop(.7,"rgba(0,5,18,.20)");
+    shadow.addColorStop(1,"rgba(0,5,18,0)");
+
+    g.fillStyle = shadow;
+    g.fillRect(-1.2,-1.2,2.4,2.4);
+
+    // 球面主光源
+    const gradient = g.createRadialGradient(
+        -.33,-.39,.025,
+        0,0,1
+    );
+
+    const stops = [0,.21,.49,.76,.945,1];
+
+    stops.forEach((s,i) => {
+        gradient.addColorStop(s,palette[i]);
+    });
+
+    g.beginPath();
+    g.arc(0,0,1,0,PI*2);
+    g.fillStyle = gradient;
+    g.fill();
+
+    // 高光
+    g.save();
+
+    g.beginPath();
+    g.arc(0,0,1,0,PI*2);
+    g.clip();
+
+    const highlight = g.createRadialGradient(
+        -.33,-.43,0,
+        -.33,-.43,.32
+    );
+
+    highlight.addColorStop(0,"rgba(255,255,255,.69)");
+    highlight.addColorStop(.4,"rgba(255,255,255,.18)");
+    highlight.addColorStop(1,"rgba(255,255,255,0)");
+
+    g.fillStyle = highlight;
+    g.fillRect(-1,-1,2,2);
+
+    // 球体边缘反射光
+    const rim = g.createRadialGradient(
+        0,0,.72,
+        0,0,1
+    );
+
+    rim.addColorStop(0,"rgba(255,255,255,0)");
+    rim.addColorStop(.9,"rgba(255,255,255,.03)");
+    rim.addColorStop(1,"rgba(255,255,255,.18)");
+
+    g.fillStyle = rim;
+    g.fillRect(-1,-1,2,2);
+
+    g.restore();
+
+    return texture;
+}
+
+const textures = palettes.map(createSphereTexture);
+
+// --------------------------------------------------
+// 三、建立真实几何模型
+// --------------------------------------------------
+
+function addBall(x,y,z,color) {
+    balls.push({
+        p: [x,y,z],
+        color
+    });
+
+    return balls.length-1;
+}
+
+// 三角形密排层中的球心坐标。
+// 第一层A：偏移0
+// 第二层B：偏移一个三角空隙
+// 第三层C：偏移到另一组空隙
+function layerPosition(i,j,k) {
+    const shift = [0,1,-1][((k%3)+3)%3];
+
+    return [
+        2*i+j+shift,
+        k*LAYER_H,
+        SQ3*j+shift/SQ3
+    ];
+}
+
+function buildStack() {
+    for(let k=0;k<layerCount;k++) {
+        for(let i=-4;i<=4;i++) {
+            for(let j=-4;j<=4;j++) {
+                const p = layerPosition(i,j,k);
+
+                // 截取一个近似圆形的有限密排区域
+                if(p[0]*p[0]+p[2]*p[2] <= 18.001) {
+                    addBall(
+                        p[0],
+                        (k-(layerCount-1)/2)*LAYER_H*gap,
+                        p[2],
+                        k%3
+                    );
+                }
+            }
+        }
+    }
+}
+
+function buildFCC() {
+    // 半棱长为sqrt(2)，球半径为1。
+    // 因此完整棱长为2sqrt(2)，面对角线为4。
+
+    function site(x,y,z,isFace) {
+        let p = [x*SQ2,y*SQ2,z*SQ2];
+
+        let color = isFace ? 1 : 0;
+
+        if(cellType===1) {
+            // 依据x+y+z的取值进行ABC分层
+            const k = (x+y+z+3)/2;
+
+            color = k%3;
+
+            p = MV(FCC_TO_LAYER,p);
+        }
+
+        addBall(p[0],p[1],p[2],color);
+    }
+
+    // 8个顶点
+    for(let i=0;i<8;i++) {
+        const x = i&1 ? 1 : -1;
+        const y = i&2 ? 1 : -1;
+        const z = i&4 ? 1 : -1;
+
+        site(x,y,z,false);
+    }
+
+    // 12条晶胞棱
+    for(let i=0;i<8;i++) {
+        for(const b of [1,2,4]) {
+            if((i&b)===0) {
+                edges.push([i,i|b]);
+            }
+        }
+    }
+
+    // 6个面心
+    for(let axis=0;axis<3;axis++) {
+        for(const sign of [-1,1]) {
+            const p = [0,0,0];
+
+            p[axis] = sign;
+
+            site(p[0],p[1],p[2],true);
+        }
+    }
+}
+
+function buildCoordination() {
+    // 中心球
+    addBall(0,0,0,3);
+
+    // 找出距离中心恰为2的全部最近邻
+    for(let k=-1;k<=1;k++) {
+        for(let i=-2;i<=2;i++) {
+            for(let j=-2;j<=2;j++) {
+                const p = layerPosition(i,j,k);
+
+                const distance2 =
+                    p[0]*p[0]+
+                    p[1]*p[1]+
+                    p[2]*p[2];
+
+                if(Math.abs(distance2-4)<.00001) {
+                    const color =
+                        k===0 ? 0 :
+                        k===1 ? 1 : 2;
+
+                    const id = addBall(
+                        p[0],p[1],p[2],color
+                    );
+
+                    edges.push([0,id]);
+                }
+            }
+        }
+    }
+}
+
+function rebuild() {
+    balls = [];
+    edges = [];
+
+    if(mode===0) buildStack();
+    if(mode===1) buildFCC();
+    if(mode===2) buildCoordination();
+
+    modelRadius = Math.max(
+        ...balls.map(b => Math.hypot(...b.p))
+    )+1;
+
+    updateText();
+    dirty = true;
+}
+
+// --------------------------------------------------
+// 四、绘制晶胞框线和配位连线
+// --------------------------------------------------
+
+function drawWires(points,r) {
+    if(mode===0) return;
+    if(mode===2 && !$("showLinks").checked) return;
+
+    ctx.save();
+
+    // 使用虚线表示被球体遮挡的部分
+    ctx.beginPath();
+
+    for(const [i,j] of edges) {
+        const a = points[i];
+        const b = points[j];
+
+        ctx.moveTo(a.x,a.y);
+        ctx.lineTo(b.x,b.y);
+    }
+
+    ctx.setLineDash([4,5]);
+
+    ctx.strokeStyle =
+        mode===1
+        ? "rgba(225,238,255,.43)"
+        : "rgba(245,250,255,.28)";
+
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    // 对线段进行深度检测，只绘制可见部分
+    ctx.beginPath();
+
+    for(const [i,j] of edges) {
+        const a = points[i];
+        const b = points[j];
+
+        const length = Math.hypot(
+            b.x-a.x,b.y-a.y
+        );
+
+        const steps = Math.max(2,Math.ceil(length/2));
+
+        let pen = false;
+
+        for(let n=0;n<=steps;n++) {
+            const t = n/steps;
+
+            const x = a.x+(b.x-a.x)*t;
+            const y = a.y+(b.y-a.y)*t;
+            const z = a.z+(b.z-a.z)*t;
+
+            let visible = true;
+
+            for(const p of points) {
+                const dx = x-p.x;
+                const dy = y-p.y;
+                const dz = Math.max(0,z-p.z);
+
+                if(dx*dx+dy*dy+dz*dz < r*r) {
+                    visible = false;
+                    break;
+                }
+            }
+
+            if(visible) {
+                if(pen) {
+                    ctx.lineTo(x,y);
+                } else {
+                    ctx.moveTo(x,y);
+                }
+            }
+
+            pen = visible;
+        }
+    }
+
+    ctx.strokeStyle =
+        mode===1
+        ? "rgba(215,235,255,.92)"
+        : "rgba(202,229,255,.85)";
+
+    ctx.lineWidth = mode===1 ? 1.8 : 2.3;
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+// 面对角线尺寸标注
+function dimension(a,b,text,color) {
+    const dx = b.x-a.x;
+    const dy = b.y-a.y;
+
+    const len = Math.hypot(dx,dy);
+
+    if(len<12) return;
+
+    ctx.save();
+
+    ctx.beginPath();
+    ctx.moveTo(a.x,a.y);
+    ctx.lineTo(b.x,b.y);
+
+    ctx.strokeStyle = "rgba(5,17,36,.7)";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.7;
+    ctx.stroke();
+
+    for(const p of [a,b]) {
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,4,0,2*PI);
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    if(len>48) {
+        const x = (a.x+b.x)/2-dy/len*19;
+        const y = (a.y+b.y)/2+dx/len*19;
+
+        ctx.font = "bold 15px Arial";
+
+        const width = ctx.measureText(text).width+18;
+
+        ctx.fillStyle = "rgba(8,22,46,.92)";
+        ctx.fillRect(x-width/2,y-13,width,26);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = color;
+        ctx.fillText(text,x,y);
+    }
+
+    ctx.restore();
+}
+
+// --------------------------------------------------
+// 五、实时三维渲染
+// --------------------------------------------------
+
+function render() {
+    if(!W || !H || balls.length===0) return;
+
+    ctx.clearRect(0,0,W,H);
+
+    const projected = balls.map(b => {
+        const p = MV(rotation,b.p);
+
+        return {
+            x:p[0],
+            y:p[1],
+            z:p[2],
+            color:b.color
+        };
+    });
+
+    const maxX = Math.max(
+        ...projected.map(p => Math.abs(p.x))
+    );
+
+    const maxY = Math.max(
+        ...projected.map(p => Math.abs(p.y))
+    );
+
+    // 正交投影，保证等径圆球在画面中具有相同直径。
+    const scale = Math.min(
+        (W-24)/(2*maxX+2),
+        (H-24)/(2*maxY+2),
+        .54*Math.min(W,H)/modelRadius
+    )*zoom;
+
+    const r = scale*radius;
+
+    const points = projected.map(p => ({
+        x:W/2+p.x*scale,
+        y:H/2-p.y*scale,
+        z:p.z*scale,
+        color:p.color
+    }));
+
+    // 按深度排序：先画远处球，再画近处球
+    const sorted = [...points].sort((a,b)=>a.z-b.z);
+
+    for(const p of sorted) {
+        const size = r*1.2;
+
+        ctx.drawImage(
+            textures[p.color],
+            p.x-size,
+            p.y-size,
+            size*2,
+            size*2
+        );
+    }
+
+    drawWires(points,r);
+
+    // 选取z正方向的一面进行面对角线标注
+    if(mode===1 && cellType===2) {
+        dimension(
+            points[4],points[7],
+            "4r","#fef08a"
+        );
+
+        dimension(
+            points[4],points[5],
+            "a","#a5f3fc"
+        );
+    }
+}
+
+// 高分辨率画布
+function resize() {
+    const rect = $("stage").getBoundingClientRect();
+
+    W = rect.width;
+    H = rect.height;
+
+    dpr = Math.min(window.devicePixelRatio||1,2.5);
+
+    canvas.width = Math.round(W*dpr);
+    canvas.height = Math.round(H*dpr);
+
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+
+    dirty = true;
+}
+
+if("ResizeObserver" in window) {
+    new ResizeObserver(resize).observe($("stage"));
+}
+
+window.addEventListener("resize",resize);
+
+// --------------------------------------------------
+// 六、动态教学说明
+// --------------------------------------------------
+
+const layerNotes = [
+    `<strong>第一层：A 层</strong><br>
+     球心构成等边三角形网格。
+     内部每个球与周围6个球相切，并形成两组不同方向的三角形空隙。`,
+
+    `<strong>第二层：B 层</strong><br>
+     将第二层球放在第一层的一组三角形凹陷上，
+     每个B层球与下方3个A层球相切。`,
+
+    `<strong>第三层：C 层</strong><br>
+     第三层选择新的位置，球心投影既不与A层重合，也不与B层重合。
+     这就是立方最密堆积区别于六方最密堆积的关键。`,
+
+    `<strong>第四层：回到 A 层</strong><br>
+     第四层球心投影与第一层完全重合。
+     点击“俯视”或拉大层间距，即可观察这一重复规律。`
+];
+
+const cellNotes = [
+    `<strong>晶胞中的圆球数</strong><br>
+     顶点球由8个晶胞共享，每个贡献1/8；
+     面心球由2个晶胞共享，每个贡献1/2。`,
+
+    `<strong>FCC 与 ABC 的关系</strong><br>
+     沿立方晶胞的 [111] 方向观察，密排层按照
+     A、B、C、A 的顺序分布。
+     (111) 面就是面心立方结构的一组密排面。`,
+
+    `<strong>面对角线关系</strong><br>
+     黄色线表示面对角线，浅蓝色线表示晶胞棱长。
+     顶点球与面心球沿面对角线相切，因此 √2a = 4r。`
+];
+
+function activeButton(id,index) {
+    [...$(id).querySelectorAll("button")].forEach((b,i)=>{
+        b.classList.toggle("active",i===index);
+        b.setAttribute("aria-pressed",i===index?"true":"false");
+    });
+}
+
+function legendItem(color,text) {
+    return `<span>
+        <i class="dot" style="background:${colors[color]}"></i>
+        ${text}
+    </span>`;
+}
+
+function updateText() {
+    $("layerCount").textContent = layerCount+" 层";
+
+    $("gapValue").textContent = gap.toFixed(2)+" ×";
+
+    $("radiusValue").textContent =
+        Math.round(radius*100)+"%";
+
+    $("layerNote").innerHTML = layerNotes[layerCount-1];
+
+    $("cellNote").innerHTML = cellNotes[cellType];
+
+    activeButton("tabs",mode);
+
+    activeButton("layerButtons",layerCount-1);
+
+    activeButton("cellButtons",cellType);
+
+    for(let i=0;i<3;i++) {
+        $("lesson"+i).hidden = i!==mode;
+    }
+
+    const normalCell = mode===1 && cellType!==1;
+
+    $("view1").textContent =
+        normalCell ? "正视" : "俯视";
+
+    $("view2").textContent =
+        normalCell ? "[111]" : "侧视";
+
+    let legend = "";
+    let label = "";
+
+    if(mode===0) {
+        const names = ["A","AB","ABC","ABCA"];
+
+        label =
+            "CCP · "+names[layerCount-1]+" 层序<br>"+
+            "密排面 (111)";
+
+        legend += legendItem(0,"A 层");
+
+        if(layerCount>=2) {
+            legend += legendItem(1,"B 层");
+        }
+
+        if(layerCount>=3) {
+            legend += legendItem(2,"C 层");
+        }
+    }
+
+    if(mode===1) {
+        label = "FCC · 面心立方晶胞<br>8 顶点 + 6 面心";
+
+        if(cellType===1) {
+            legend =
+                legendItem(0,"A 层")+
+                legendItem(1,"B 层")+
+                legendItem(2,"C 层");
+        } else {
+            legend =
+                legendItem(0,"顶点球")+
+                legendItem(1,"面心球");
+        }
+    }
+
+    if(mode===2) {
+        label = "CN = 12<br>最近邻配位结构";
+
+        legend =
+            legendItem(3,"中心球")+
+            legendItem(0,"同层 6 个")+
+            legendItem(1,"上层 3 个")+
+            legendItem(2,"下层 3 个");
+    }
+
+    $("legend").innerHTML = legend;
+
+    $("modelLabel").innerHTML = label;
+}
+
+// --------------------------------------------------
+// 七、视角与模型切换
+// --------------------------------------------------
+
+function setSpin(value) {
+    spinning = value;
+
+    $("spin").textContent =
+        spinning ? "Ⅱ 暂停" : "▷ 旋转";
+
+    $("spin").classList.toggle("playing",spinning);
+
+    $("spin").setAttribute(
+        "aria-pressed",String(spinning)
+    );
+
+    dirty = true;
+}
+
+function setView(index) {
+    const normalCell = mode===1 && cellType!==1;
+
+    if(index===0) {
+        rotation = normalCell
+            ? MM(RX(.39),RY(-.57))
+            : MM(RX(.40),RY(-.31));
+    }
+
+    if(index===1) {
+        rotation = normalCell
+            ? RX(0)
+            : RX(PI/2);
+    }
+
+    if(index===2) {
+        rotation = normalCell
+            ? MM(RX(PI/2),FCC_TO_LAYER)
+            : RX(0);
+    }
+
+    dirty = true;
+}
+
+function resetView() {
+    zoom = 1;
+
+    if(mode===1 && cellType===2) {
+        setView(1);
+    } else {
+        setView(0);
+    }
+
+    dirty = true;
+}
+
+function changeMode(index) {
+    mode = index;
+
+    cellType = 0;
+
+    gap = 1;
+    $("gap").value = 100;
+
+    if(mode===0) {
+        radius = 1;
+        layerCount = 3;
+    }
+
+    if(mode===1) {
+        radius = .68;
+    }
+
+    if(mode===2) {
+        radius = .58;
+    }
+
+    $("radius").value = Math.round(radius*100);
+
+    resetView();
+    rebuild();
+}
+
+[...$("tabs").querySelectorAll("button")].forEach((b,i)=>{
+    b.addEventListener("click",()=>{
+        changeMode(i);
+    });
+});
+
+[...$("layerButtons").querySelectorAll("button")]
+.forEach((b,i)=>{
+    b.addEventListener("click",()=>{
+        layerCount = i+1;
+
+        zoom = 1;
+
+        rebuild();
+    });
+});
+
+[...$("cellButtons").querySelectorAll("button")]
+.forEach((b,i)=>{
+    b.addEventListener("click",()=>{
+        cellType = i;
+
+        if(cellType===2) {
+            setSpin(false);
+            radius = 1;
+        } else {
+            radius = .68;
+        }
+
+        $("radius").value = Math.round(radius*100);
+
+        resetView();
+        rebuild();
+    });
+});
+
+$("gap").addEventListener("input",e=>{
+    gap = Number(e.target.value)/100;
+    rebuild();
+});
+
+$("radius").addEventListener("input",e=>{
+    radius = Number(e.target.value)/100;
+
+    $("radiusValue").textContent =
+        Math.round(radius*100)+"%";
+
+    dirty = true;
+});
+
+$("showLinks").addEventListener("change",()=>{
+    dirty = true;
+});
+
+$("restore").addEventListener("click",()=>{
+    radius = 1;
+    gap = 1;
+
+    $("radius").value = 100;
+    $("gap").value = 100;
+
+    rebuild();
+});
+
+for(let i=0;i<3;i++) {
+    $("view"+i).addEventListener("click",()=>{
+        setSpin(false);
+        zoom = 1;
+        setView(i);
+    });
+}
+
+$("spin").addEventListener("click",()=>{
+    setSpin(!spinning);
+});
+
+$("reset").addEventListener("click",()=>{
+    setSpin(false);
+    resetView();
+});
+
+function changeZoom(factor) {
+    zoom = Math.max(.4,Math.min(3.5,zoom*factor));
+    dirty = true;
+}
+
+$("zoomIn").addEventListener("click",()=>{
+    changeZoom(1.15);
+});
+
+$("zoomOut").addEventListener("click",()=>{
+    changeZoom(1/1.15);
+});
+
+// --------------------------------------------------
+// 八、鼠标拖动和触摸实时旋转
+// --------------------------------------------------
+
+const pointers = new Map();
+
+function pointerDistance() {
+    const p = [...pointers.values()];
+
+    if(p.length<2) return 0;
+
+    return Math.hypot(
+        p[0].x-p[1].x,
+        p[0].y-p[1].y
+    );
+}
+
+canvas.addEventListener("pointerdown",e=>{
+    if(e.pointerType==="mouse" && e.button!==0) {
+        return;
+    }
+
+    setSpin(false);
+
+    canvas.setPointerCapture(e.pointerId);
+
+    pointers.set(e.pointerId,{
+        x:e.clientX,
+        y:e.clientY
+    });
+});
+
+canvas.addEventListener("pointermove",e=>{
+    if(!pointers.has(e.pointerId)) return;
+
+    const old = pointers.get(e.pointerId);
+
+    const oldDistance = pointerDistance();
+
+    const dx = e.clientX-old.x;
+    const dy = e.clientY-old.y;
+
+    pointers.set(e.pointerId,{
+        x:e.clientX,
+        y:e.clientY
+    });
+
+    if(pointers.size===1) {
+        const sensitivity = .009;
+
+        const dragRotation = MM(
+            RX(dy*sensitivity),
+            RY(dx*sensitivity)
+        );
+
+        rotation = MM(dragRotation,rotation);
+
+        dirty = true;
+    }
+
+    if(pointers.size===2) {
+        const newDistance = pointerDistance();
+
+        if(oldDistance>0 && newDistance>0) {
+            changeZoom(newDistance/oldDistance);
+        }
+    }
+});
+
+function releasePointer(e) {
+    pointers.delete(e.pointerId);
+}
+
+canvas.addEventListener("pointerup",releasePointer);
+canvas.addEventListener("pointercancel",releasePointer);
+canvas.addEventListener("lostpointercapture",releasePointer);
+
+canvas.addEventListener("wheel",e=>{
+    e.preventDefault();
+
+    changeZoom(Math.exp(-e.deltaY*.0013));
+},{passive:false});
+
+canvas.addEventListener("dblclick",()=>{
+    setSpin(false);
+    resetView();
+});
+
+// 支持键盘操作
+canvas.addEventListener("keydown",e=>{
+    const keys = {
+        ArrowLeft:[-.1,0],
+        ArrowRight:[.1,0],
+        ArrowUp:[0,-.1],
+        ArrowDown:[0,.1]
+    };
+
+    if(keys[e.key]) {
+        e.preventDefault();
+
+        setSpin(false);
+
+        const [x,y] = keys[e.key];
+
+        rotation = MM(
+            MM(RX(y),RY(x)),
+            rotation
+        );
+
+        dirty = true;
+    }
+
+    if(e.code==="Space") {
+        e.preventDefault();
+        setSpin(!spinning);
+    }
+});
+
+// --------------------------------------------------
+// 九、实时动画循环
+// --------------------------------------------------
+
+let lastTime = performance.now();
+
+function animate(time) {
+    const dt = Math.min(
+        .05,
+        Math.max(0,(time-lastTime)/1000)
+    );
+
+    lastTime = time;
+
+    if(spinning && pointers.size===0) {
+        rotation = MM(
+            rotation,
+            RY(dt*.31)
+        );
+
+        dirty = true;
+    }
+
+    if(dirty) {
+        render();
+        dirty = false;
+    }
+
+    requestAnimationFrame(animate);
+}
+
+// 初始化
+resize();
+rebuild();
+setSpin(spinning);
+requestAnimationFrame(animate);
+
+})();
+</script>
+
+</body>
+</html>
